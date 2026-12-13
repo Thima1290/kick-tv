@@ -22,16 +22,26 @@ sealed interface ChannelResult {
         val title: String,
         val viewers: Int?,
         val playbackUrl: String,
+        val details: ChannelDetails = ChannelDetails(),
     ) : ChannelResult
 
-    data class Offline(val name: String) : ChannelResult
+    data class Offline(val name: String, val details: ChannelDetails = ChannelDetails()) : ChannelResult
     data object NotFound : ChannelResult
     data class Failure(val reason: String) : ChannelResult
 }
 
+/** Foto, seguidores e verificado de um canal (para mostrar igual na busca e nos favoritos). */
+data class ChannelDetails(
+    val avatarUrl: String? = null,
+    val followers: Int? = null,
+    val verified: Boolean = false,
+)
+
 @Serializable
 internal data class ChannelDto(
     val slug: String = "",
+    @SerialName("followers_count") val followersCount: Int? = null,
+    val verified: JsonElement? = null,
     @SerialName("playback_url") val playbackUrl: String? = null,
     val livestream: LivestreamDto? = null,
     val user: UserDto? = null,
@@ -47,6 +57,8 @@ internal data class LivestreamDto(
 internal data class UserDto(
     val username: String? = null,
     val profilePic: String? = null,
+    /** A API de canal usa "profile_pic"; a de busca, "profilePic". */
+    @SerialName("profile_pic") val profilePicSnake: String? = null,
 )
 
 /** Um canal na lista de resultados da busca (ou nos favoritos). */
@@ -107,12 +119,12 @@ class KickApi(
             client.newCall(request).execute().use { response ->
                 when {
                     response.code == 404 -> ChannelResult.NotFound
-                    !response.isSuccessful -> ChannelResult.Failure("O Kick respondeu HTTP ${response.code}")
+                    !response.isSuccessful -> ChannelResult.Failure("O Kick não respondeu agora (HTTP ${response.code}). Tente de novo em instantes.")
                     else -> parseChannel(response.body?.string().orEmpty())
                 }
             }
         } catch (e: IOException) {
-            ChannelResult.Failure("Sem conexão com o Kick (${e.message ?: e.javaClass.simpleName})")
+            ChannelResult.Failure("Sem conexão com o Kick. Confira a internet.")
         }
     }
 
@@ -192,13 +204,8 @@ class KickApi(
                         name = it.user?.username?.takeIf { n -> n.isNotBlank() } ?: it.slug,
                         isLive = it.isLive,
                         followers = it.followersCount,
-                        avatarUrl = it.user?.profilePic?.takeIf { p -> p.startsWith("https://") },
-                        // "verified" vem como objeto (verificado) ou null/false.
-                        verified = when (val v = it.verified) {
-                            null, JsonNull -> false
-                            is JsonPrimitive -> v.content == "true"
-                            else -> true
-                        },
+                        avatarUrl = safeImage(it.user?.profilePic),
+                        verified = isVerified(it.verified),
                     )
                 }
                 .distinctBy { it.slug }
@@ -224,7 +231,7 @@ class KickApi(
                         slug = it.slug,
                         name = it.username?.takeIf { n -> n.isNotBlank() } ?: it.slug,
                         isLive = it.isLive,
-                        avatarUrl = it.profilePicture?.takeIf { p -> p.startsWith("https://") },
+                        avatarUrl = safeImage(it.profilePicture),
                         verified = it.isVerified,
                     )
                 }
@@ -234,6 +241,16 @@ class KickApi(
             null
         } catch (e: IllegalArgumentException) {
             null
+        }
+
+        /** Só aceita imagem por https. */
+        private fun safeImage(url: String?): String? = url?.takeIf { it.startsWith("https://") }
+
+        /** "verified" vem como objeto (verificado), true/false ou null. */
+        private fun isVerified(v: JsonElement?): Boolean = when (v) {
+            null, JsonNull -> false
+            is JsonPrimitive -> v.content == "true"
+            else -> true
         }
 
         /** O resto do nome do primeiro canal que começa com o texto digitado (para o autocompletar). */
@@ -248,10 +265,15 @@ class KickApi(
             val name = dto.user?.username?.takeIf { it.isNotBlank() } ?: dto.slug
             val live = dto.livestream
             val url = dto.playbackUrl
+            val details = ChannelDetails(
+                avatarUrl = safeImage(dto.user?.profilePicSnake ?: dto.user?.profilePic),
+                followers = dto.followersCount,
+                verified = isVerified(dto.verified),
+            )
             if (live != null && !url.isNullOrBlank()) {
-                ChannelResult.Live(name, live.sessionTitle.orEmpty(), live.viewerCount, url)
+                ChannelResult.Live(name, live.sessionTitle.orEmpty(), live.viewerCount, url, details)
             } else {
-                ChannelResult.Offline(name)
+                ChannelResult.Offline(name, details)
             }
         } catch (e: SerializationException) {
             ChannelResult.Failure("Resposta inesperada do Kick")

@@ -5,7 +5,9 @@
   "is_banned": false,
   "playback_url": "https://exemplo.invalid/live/master.m3u8",
   "vod_enabled": true,
-  "user": { "id": 2, "username": "Canal", "bio": null },
+  "followers_count": 5000,
+  "verified": true,
+  "user": { "id": 2, "username": "Canal", "bio": null, "profile_pic": "https://files.exemplo.invalid/c.webp" },
   "livestream": {
     "id": 10,
     "slug": "titulo-da-live",

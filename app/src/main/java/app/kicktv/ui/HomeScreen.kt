@@ -34,6 +34,7 @@ import androidx.compose.ui.unit.sp
 import androidx.tv.material3.Button
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
+import app.kicktv.data.ChannelDetails
 import app.kicktv.data.ChannelResult
 import app.kicktv.data.ChannelSummary
 import app.kicktv.data.FavoritesStore
@@ -96,8 +97,8 @@ fun HomeScreen(
         favLive = checked.mapNotNull { (slug, r) -> (r as? ChannelResult.Live)?.let { slug to it } }.toMap()
         favChannels = checked.map { (slug, r) ->
             when (r) {
-                is ChannelResult.Live -> ChannelSummary(slug, r.name, isLive = true)
-                is ChannelResult.Offline -> ChannelSummary(slug, r.name, isLive = false)
+                is ChannelResult.Live -> r.details.toSummary(slug, r.name, isLive = true)
+                is ChannelResult.Offline -> r.details.toSummary(slug, r.name, isLive = false)
                 else -> ChannelSummary(slug, slug, isLive = false)
             }
         }.sortedByDescending { it.isLive }
@@ -228,3 +229,12 @@ fun HomeScreen(
         }
     }
 }
+
+private fun ChannelDetails.toSummary(slug: String, name: String, isLive: Boolean) = ChannelSummary(
+    slug = slug,
+    name = name,
+    isLive = isLive,
+    followers = followers,
+    avatarUrl = avatarUrl,
+    verified = verified,
+)

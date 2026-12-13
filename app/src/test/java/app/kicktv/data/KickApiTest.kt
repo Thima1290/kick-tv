@@ -54,6 +54,9 @@ class KickApiTest {
         assertEquals("Titulo da live", result.title)
         assertEquals(1234, result.viewers)
         assertTrue(result.playbackUrl.endsWith(".m3u8"))
+        assertEquals("https://files.exemplo.invalid/c.webp", result.details.avatarUrl)
+        assertEquals(5000, result.details.followers)
+        assertTrue(result.details.verified)
     }
 
     @Test
