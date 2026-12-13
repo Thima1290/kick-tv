@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Banner da tela inicial da TV (proporcao 16:9). Versao simples; acabamento na etapa 3. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="320dp"
+    android:height="180dp"
+    android:viewportWidth="320"
+    android:viewportHeight="180">
+    <path
+        android:fillColor="#0B0E0F"
+        android:pathData="M0,0h320v180h-320z" />
+    <path
+        android:fillColor="#53FC18"
+        android:pathData="M124,50h20v25h10v-10h10v-15h20v25h-10v10h-10v0h10v10h10v25h-20v-15h-10v-10h-10v25h-20z" />
+</vector>
