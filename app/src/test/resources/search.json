@@ -1,0 +1,11 @@
+{
+  "channels": [
+    { "id": 1, "slug": "heymargaux", "isLive": false, "followers_count": 10213, "verified": { "id": 9 }, "user": { "username": "heymargaux", "profilePic": "https://files.exemplo.invalid/a.webp" } },
+    { "id": 2, "slug": "gaulestv", "isLive": false, "followers_count": 4288, "verified": null, "user": { "username": "gaulestv", "profilePic": null } },
+    { "id": 3, "slug": "gaules", "isLive": true, "followers_count": 506013, "verified": { "id": 8 }, "user": { "username": "Gaules", "profilePic": "https://files.exemplo.invalid/g.webp" } },
+    { "id": 4, "slug": "gauchitoff", "isLive": true, "followers_count": 9962, "verified": false, "user": { "username": "Gauchitoff", "profilePic": "http://inseguro.invalid/x.png" } },
+    { "id": 5, "slug": "", "isLive": true, "user": { "username": "sem-slug" } }
+  ],
+  "categories": [],
+  "livestreams": []
+}

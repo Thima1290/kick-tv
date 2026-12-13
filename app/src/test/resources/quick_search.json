@@ -1,0 +1,11 @@
+{
+  "data": {
+    "categories": [],
+    "channels": [
+      { "slug": "gabepeixe", "username": "Gabepeixe", "is_live": false, "is_verified": true, "profile_picture": "https://files.exemplo.invalid/p.webp" },
+      { "slug": "gaules", "username": "Gaules", "is_live": true, "is_verified": true, "profile_picture": null },
+      { "slug": "agua", "username": "agua", "is_live": true, "is_verified": false }
+    ],
+    "livestreams": []
+  }
+}
