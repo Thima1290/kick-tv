@@ -62,7 +62,8 @@ class KickApiTest {
     @Test
     fun `canal offline nao tem livestream`() {
         val result = KickApi.parseChannel(fixture("channel_offline.json"))
-        assertEquals(ChannelResult.Offline("Canal"), result)
+        assertTrue(result is ChannelResult.Offline)
+        assertEquals("Canal", (result as ChannelResult.Offline).name)
     }
 
     @Test

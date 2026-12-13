@@ -66,7 +66,8 @@ fun HomeScreen(
     api: KickApi,
     favorites: FavoritesStore,
     settings: SettingsStore,
-    onPlay: (name: String, playbackUrl: String) -> Unit,
+    onPlay: (name: String, playbackUrl: String, channelId: Long?) -> Unit,
+    onVideos: (name: String, channelId: Long) -> Unit,
     onImport: () -> Unit,
 ) {
     var query by rememberSaveable { mutableStateOf("") }
@@ -120,17 +121,21 @@ fun HomeScreen(
 
     fun open(channel: ChannelSummary) {
         favLive[channel.slug]?.let {
-            onPlay(it.name, it.playbackUrl)
+            onPlay(it.name, it.playbackUrl, it.details.channelId)
             return
         }
         status = "Abrindo ${channel.name}…"
         scope.launch {
             status = when (val r = api.channel(channel.slug)) {
                 is ChannelResult.Live -> {
-                    onPlay(r.name, r.playbackUrl)
+                    onPlay(r.name, r.playbackUrl, r.details.channelId)
                     null
                 }
-                is ChannelResult.Offline -> "${r.name} está offline agora."
+                // Offline: abre os vídeos anteriores do canal.
+                is ChannelResult.Offline -> r.details.channelId?.let { id ->
+                    onVideos(r.name, id)
+                    null
+                } ?: "${r.name} está offline agora."
                 ChannelResult.NotFound -> "Canal não encontrado."
                 is ChannelResult.Failure -> r.reason
             }
@@ -263,7 +268,7 @@ fun HomeScreen(
             }
             if (list.isNotEmpty()) {
                 Text(
-                    "OK: assistir · Segurar OK: favoritar/desfavoritar\n⏪ apaga · ⏩ completa · ⏯ abre o primeiro",
+                    "OK: assistir (offline: vídeos anteriores) · Segurar OK: favoritar\n⏪ apaga · ⏩ completa · ⏯ abre o primeiro",
                     fontSize = 14.sp,
                     color = Color(0xFF7D7D88),
                     lineHeight = 20.sp,

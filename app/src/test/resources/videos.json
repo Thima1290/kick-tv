@@ -1,0 +1,12 @@
+{
+  "data": [
+    { "id": "01a26e03-0770-7690-9e70-8cdf6055965d", "title": "Live de agora", "is_live": true, "duration": 0,
+      "start_time": "2026-12-13T06:07:02Z", "recording_url": "", "viewer_count": 0,
+      "thumbnail": { "src": "https://web.exemplo.invalid/thumb.jpeg", "srcSet": "" } },
+    { "id": "01a26c48-3040-758f-83e7-456b1136e35d", "title": "", "is_live": false, "duration": 27350,
+      "start_time": "2026-12-12T22:03:20Z", "recording_url": "", "viewer_count": 59079,
+      "thumbnail": { "src": "http://inseguro.invalid/x.jpeg" } },
+    { "id": "../../hack", "title": "id invalido", "is_live": false, "duration": 10 }
+  ],
+  "message": "OK"
+}
