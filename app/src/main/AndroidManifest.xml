@@ -20,6 +20,8 @@
         android:theme="@android:style/Theme.Material.NoActionBar.Fullscreen">
 
         <activity
+            android:banner="@drawable/banner"
+            android:icon="@drawable/ic_launcher"
             android:name=".MainActivity"
             android:configChanges="keyboard|keyboardHidden|navigation|orientation|screenLayout|screenSize|smallestScreenSize|uiMode"
             android:exported="true">

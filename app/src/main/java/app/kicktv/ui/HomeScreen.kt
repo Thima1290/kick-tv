@@ -1,5 +1,6 @@
 package app.kicktv.ui
 
+import android.view.KeyEvent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -26,6 +27,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.withStyle
@@ -50,6 +54,13 @@ import kotlinx.coroutines.sync.withPermit
 
 private const val SEARCH_DELAY_MS = 300L
 
+private val SHORTCUT_KEYS = setOf(
+    KeyEvent.KEYCODE_MEDIA_REWIND,
+    KeyEvent.KEYCODE_MEDIA_FAST_FORWARD,
+    KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE,
+    KeyEvent.KEYCODE_MEDIA_PLAY,
+)
+
 @Composable
 fun HomeScreen(
     api: KickApi,
@@ -66,6 +77,7 @@ fun HomeScreen(
     var favVersion by remember { mutableIntStateOf(0) }
     var favChannels by remember { mutableStateOf<List<ChannelSummary>>(emptyList()) }
     var favLive by remember { mutableStateOf<Map<String, ChannelResult.Live>>(emptyMap()) }
+    var favoriteSlugs by remember { mutableStateOf(favorites.all().toSet()) }
     var quality by remember { mutableStateOf(settings.quality) }
     val scope = rememberCoroutineScope()
     val firstKey = remember { FocusRequester() }
@@ -127,15 +139,46 @@ fun HomeScreen(
 
     fun toggleFavorite(channel: ChannelSummary) {
         val nowFavorite = favorites.toggle(channel.slug)
+        favoriteSlugs = favorites.all().toSet()
         status = if (nowFavorite) "★ ${channel.name} adicionado aos favoritos" else "${channel.name} removido dos favoritos"
-        favVersion++
+        // Na lista de favoritos, o canal desfavoritado continua na tela (sem a estrela) até a próxima
+        // atualização: se ele sumisse, o foco pularia para o teclado e o OK soltado digitaria "a".
+        if (query.isNotBlank() || nowFavorite) favVersion++
     }
 
     val completion = KickApi.completion(query, results)
-    val favoriteSlugs = remember(favVersion) { favorites.all().toSet() }
+
+    // Atalhos do controle: ⏪ apaga, ⏩ completa, ⏯ abre o primeiro da lista.
+    fun shortcut(keyCode: Int): Boolean {
+        when (keyCode) {
+            KeyEvent.KEYCODE_MEDIA_REWIND -> query = query.dropLast(1)
+            KeyEvent.KEYCODE_MEDIA_FAST_FORWARD -> completion?.let { query = it }
+            KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE, KeyEvent.KEYCODE_MEDIA_PLAY -> {
+                val first = if (query.isNotBlank()) {
+                    // Nome exato primeiro; depois o que o autocompletar sugere; senão o primeiro da lista.
+                    results.firstOrNull { it.slug == query.trim().lowercase() }
+                        ?: results.firstOrNull { it.slug == completion }
+                        ?: results.firstOrNull()
+                } else {
+                    favChannels.firstOrNull { it.isLive } ?: favChannels.firstOrNull()
+                }
+                first?.let { open(it) }
+            }
+            else -> return false
+        }
+        return true
+    }
 
     Row(
         modifier = Modifier
+            .onPreviewKeyEvent { e ->
+                val code = e.nativeKeyEvent.keyCode
+                when (e.type) {
+                    KeyEventType.KeyDown -> shortcut(code)
+                    // Também segura o "soltar" desses botões para ninguém mais reagir a ele.
+                    else -> code in SHORTCUT_KEYS
+                }
+            }
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
             .padding(horizontal = 48.dp, vertical = 32.dp),
@@ -220,10 +263,10 @@ fun HomeScreen(
             }
             if (list.isNotEmpty()) {
                 Text(
-                    "OK: assistir · Segurar OK: favoritar/desfavoritar",
+                    "OK: assistir · Segurar OK: favoritar/desfavoritar\n⏪ apaga · ⏩ completa · ⏯ abre o primeiro",
                     fontSize = 14.sp,
                     color = Color(0xFF7D7D88),
-                    modifier = Modifier.height(20.dp),
+                    lineHeight = 20.sp,
                 )
             }
         }
