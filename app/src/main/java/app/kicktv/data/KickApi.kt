@@ -37,7 +37,12 @@ data class ChannelDetails(
     val avatarUrl: String? = null,
     val followers: Int? = null,
     val verified: Boolean = false,
-)
+    /** Categoria da live atual (ex.: "Counter-Strike 2"). */
+    val category: String? = null,
+) {
+    /** Miniatura da live (endereço fixo por canal, atualizado pelo Kick). */
+    val liveThumbnailUrl: String? get() = channelId?.let { "https://web.kick.com/api/v1/channels/$it/thumbnail.jpeg?height=360" }
+}
 
 @Serializable
 internal data class ChannelDto(
@@ -54,7 +59,11 @@ internal data class ChannelDto(
 internal data class LivestreamDto(
     @SerialName("session_title") val sessionTitle: String? = null,
     @SerialName("viewer_count") val viewerCount: Int? = null,
+    val categories: List<CategoryDto> = emptyList(),
 )
+
+@Serializable
+internal data class CategoryDto(val name: String? = null)
 
 @Serializable
 internal data class UserDto(
@@ -72,6 +81,11 @@ data class ChannelSummary(
     val followers: Int? = null,
     val avatarUrl: String? = null,
     val verified: Boolean = false,
+    /** Só para canais ao vivo nos favoritos. */
+    val title: String? = null,
+    val viewers: Int? = null,
+    val category: String? = null,
+    val thumbnailUrl: String? = null,
 )
 
 @Serializable
@@ -368,6 +382,7 @@ class KickApi(
                 avatarUrl = safeImage(dto.user?.profilePicSnake ?: dto.user?.profilePic),
                 followers = dto.followersCount,
                 verified = isVerified(dto.verified),
+                category = live?.categories?.firstOrNull()?.name?.takeIf { it.isNotBlank() },
             )
             if (live != null && !url.isNullOrBlank()) {
                 ChannelResult.Live(name, live.sessionTitle.orEmpty(), live.viewerCount, url, details)

@@ -3,6 +3,11 @@ package app.kicktv.ui
 import android.graphics.Bitmap
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -59,10 +64,10 @@ fun ImportScreen(api: KickApi, favorites: FavoritesStore, onDone: () -> Unit) {
                         is ChannelResult.Live, is ChannelResult.Offline -> {
                             accepted += slug
                             val name = (r as? ChannelResult.Live)?.name ?: (r as ChannelResult.Offline).name
-                            lines += "✔ $name"
+                            lines += "Adicionado: $name"
                         }
-                        ChannelResult.NotFound -> lines += "✘ $slug (não existe)"
-                        is ChannelResult.Failure -> lines += "✘ $slug (${r.reason})"
+                        ChannelResult.NotFound -> lines += "Não existe: $slug"
+                        is ChannelResult.Failure -> lines += "Falhou: $slug (${r.reason})"
                     }
                 }
                 val added = favorites.addAll(accepted)
@@ -85,38 +90,56 @@ fun ImportScreen(api: KickApi, favorites: FavoritesStore, onDone: () -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
-            .padding(48.dp),
+            .background(Kick.Bg)
+            .padding(horizontal = 56.dp, vertical = 40.dp),
         horizontalArrangement = Arrangement.spacedBy(48.dp),
     ) {
-        Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        Column(
+            modifier = Modifier.background(Kick.Surface, RoundedCornerShape(16.dp)).padding(22.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
             if (qr != null) {
                 Image(
                     bitmap = qr,
                     contentDescription = "QR code com o endereço de importação",
-                    modifier = Modifier.size(260.dp).background(Color.White).padding(10.dp),
+                    modifier = Modifier.size(240.dp).clip(RoundedCornerShape(10.dp)).background(Color.White).padding(10.dp),
                 )
             }
-            Text("Código", fontSize = 18.sp, color = Color(0xFFADADB8))
-            Text(server.code, fontSize = 56.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+            KText("CÓDIGO", size = 13.sp, weight = FontWeight.SemiBold, color = Kick.TextSubtle)
+            KText(server.code, size = 48.sp, weight = FontWeight.Bold, color = Kick.Green)
         }
-        Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            Text("Importar favoritos pelo celular", fontSize = 30.sp, color = MaterialTheme.colorScheme.primary)
-            if (url == null) {
-                Text("Não achei o endereço da TV na rede. Confira se o Wi-Fi está conectado.", fontSize = 20.sp, color = Color.White)
-            } else {
-                Text("1. Com o celular no mesmo Wi-Fi, aponte a câmera para o QR code\n   ou abra: $url", fontSize = 20.sp, color = Color.White, lineHeight = 30.sp)
-                Text("2. Digite o código ${server.code} e cole os canais, um por linha.", fontSize = 20.sp, color = Color.White)
-                Text("3. Toque em \"Enviar para a TV\".", fontSize = 20.sp, color = Color.White)
-                Text("A página só funciona enquanto esta tela estiver aberta.", fontSize = 16.sp, color = Color(0xFFADADB8))
+        Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                KIcon(KickIcons.QrCode, size = 30.dp, tint = Kick.Green)
+                KText("Importar pelo celular", size = 26.sp, weight = FontWeight.Bold)
             }
-            log.take(12).forEach { Text(it, fontSize = 17.sp, color = Color.White) }
-            Button(
-                onClick = onDone,
-                enabled = !busy,
+            if (url == null) {
+                KText("Não achei o endereço da TV na rede. Confira se o Wi-Fi está conectado.", size = 17.sp, color = Kick.TextSubtle)
+            } else {
+                Step(1, "Com o celular no mesmo Wi-Fi, aponte a câmera para o QR code ou abra $url")
+                Step(2, "Digite o código ${server.code} e cole os canais, um por linha.")
+                Step(3, "Toque em \"Enviar para a TV\".")
+                KText("A página só funciona enquanto esta tela estiver aberta.", size = 14.sp, color = Kick.TextMuted)
+            }
+            log.take(10).forEach { KText(it, size = 15.sp, color = Kick.Text) }
+            PillButton(
+                if (busy) "Conferindo…" else "Concluir",
+                primary = true,
                 modifier = Modifier.focusRequester(doneFocus),
-            ) { Text(if (busy) "Conferindo…" else "Concluir") }
+                onClick = { if (!busy) onDone() },
+            )
         }
+    }
+}
+
+@Composable
+private fun Step(n: Int, text: String) {
+    Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.size(28.dp).clip(CircleShape).background(Kick.SurfaceHigh), contentAlignment = Alignment.Center) {
+            KText(n.toString(), size = 14.sp, weight = FontWeight.Bold, color = Kick.Green)
+        }
+        KText(text, size = 16.sp, lineHeight = 22.sp)
     }
 }
 

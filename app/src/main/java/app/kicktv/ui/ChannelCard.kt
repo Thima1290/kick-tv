@@ -1,33 +1,65 @@
 package app.kicktv.ui
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.tv.material3.Border
 import androidx.tv.material3.ClickableSurfaceDefaults
-import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Surface
-import androidx.tv.material3.Text
 import app.kicktv.data.ChannelSummary
 import coil.compose.AsyncImage
 
-/** Uma linha da lista: foto, nome, seguidores, selo AO VIVO e estrela de favorito. */
+private val CardShape = RoundedCornerShape(10.dp)
+
+/** Moldura de cartão focável no estilo do Kick: fundo some, borda verde e leve zoom no foco. */
+@Composable
+fun KickCardSurface(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    onLongClick: (() -> Unit)? = null,
+    content: @Composable () -> Unit,
+) {
+    Surface(
+        onClick = onClick,
+        onLongClick = onLongClick,
+        modifier = modifier,
+        shape = ClickableSurfaceDefaults.shape(CardShape),
+        colors = ClickableSurfaceDefaults.colors(
+            containerColor = Color.Transparent,
+            contentColor = Kick.Text,
+            focusedContainerColor = Kick.Surface,
+            focusedContentColor = Kick.Text,
+            pressedContainerColor = Kick.SurfaceHigh,
+        ),
+        border = ClickableSurfaceDefaults.border(
+            focusedBorder = Border(BorderStroke(2.dp, Kick.Green), shape = CardShape),
+        ),
+        scale = ClickableSurfaceDefaults.scale(focusedScale = 1.04f),
+    ) { content() }
+}
+
+/**
+ * Cartão de canal como no site do Kick: miniatura 16:9 (a live, ou a foto do canal),
+ * selo de espectadores, foto redonda, nome, título e categoria.
+ */
 @Composable
 fun ChannelCard(
     channel: ChannelSummary,
@@ -35,68 +67,63 @@ fun ChannelCard(
     onClick: () -> Unit,
     onLongClick: () -> Unit,
     modifier: Modifier = Modifier,
-    subtitle: String? = null,
 ) {
-    val colors = MaterialTheme.colorScheme
-    Surface(
-        onClick = onClick,
-        onLongClick = onLongClick,
-        modifier = modifier.fillMaxWidth(),
-        shape = ClickableSurfaceDefaults.shape(RoundedCornerShape(10.dp)),
-        colors = ClickableSurfaceDefaults.colors(
-            containerColor = colors.surface,
-            contentColor = colors.onSurface,
-            focusedContainerColor = Color(0xFF2A3A24),
-            focusedContentColor = Color.White,
-        ),
-        scale = ClickableSurfaceDefaults.scale(focusedScale = 1.03f),
-    ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(14.dp),
-        ) {
+    KickCardSurface(onClick = onClick, onLongClick = onLongClick, modifier = modifier.fillMaxWidth()) {
+        Column(Modifier.padding(6.dp)) {
             Box(
-                modifier = Modifier.size(48.dp).clip(CircleShape).background(Color(0xFF2B2E33)),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .aspectRatio(16f / 9f)
+                    .clip(RoundedCornerShape(8.dp))
+                    .background(Kick.SurfaceHigh),
                 contentAlignment = Alignment.Center,
             ) {
-                if (channel.avatarUrl != null) {
+                if (channel.isLive && channel.thumbnailUrl != null) {
                     AsyncImage(
-                        model = channel.avatarUrl,
+                        model = channel.thumbnailUrl,
                         contentDescription = null,
                         contentScale = ContentScale.Crop,
-                        modifier = Modifier.size(48.dp),
+                        modifier = Modifier.fillMaxSize(),
                     )
                 } else {
-                    Text(channel.name.take(1).uppercase(), fontSize = 20.sp, color = colors.primary)
+                    // Sem miniatura: foto do canal no meio, apagada se estiver offline.
+                    Box(Modifier.alpha(if (channel.isLive) 1f else 0.55f)) {
+                        Avatar(channel.avatarUrl, channel.name, size = 64.dp)
+                    }
+                }
+                if (channel.isLive) {
+                    ViewersBadge(channel.viewers, Modifier.align(Alignment.TopStart).padding(7.dp))
+                } else {
+                    Tag("Offline", Modifier.align(Alignment.TopStart).padding(7.dp))
+                }
+                if (isFavorite) {
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.TopEnd)
+                            .padding(7.dp)
+                            .background(Kick.ScrimLight, RoundedCornerShape(50))
+                            .padding(4.dp),
+                    ) { KIcon(KickIcons.HeartFilled, size = 14.dp, tint = Kick.Green) }
                 }
             }
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = channel.name + if (channel.verified) "  ✔" else "",
-                    fontSize = 20.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                val line = subtitle ?: channel.followers?.let { "${formatCount(it)} seguidores" }
-                if (line != null) {
-                    Text(line, fontSize = 15.sp, color = Color(0xFFADADB8), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Row(
+                modifier = Modifier.padding(top = 8.dp, start = 2.dp, end = 2.dp, bottom = 2.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                Avatar(channel.avatarUrl, channel.name, size = 34.dp, live = channel.isLive)
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        KText(channel.name, size = 15.sp, weight = FontWeight.SemiBold, maxLines = 1, modifier = Modifier.weight(1f, fill = false))
+                        if (channel.verified) KIcon(KickIcons.Verified, size = 14.dp, tint = Kick.Green)
+                    }
+                    val line = when {
+                        channel.isLive && !channel.title.isNullOrBlank() -> channel.title
+                        channel.isLive -> "Ao vivo agora"
+                        else -> channel.followers?.let { "${formatCount(it)} seguidores · ver vídeos" } ?: "Ver vídeos anteriores"
+                    }
+                    KText(line, size = 13.sp, color = Kick.TextSubtle, maxLines = 1)
+                    channel.category?.takeIf { channel.isLive }?.let { Tag(it, Modifier.padding(top = 3.dp)) }
                 }
-            }
-            if (channel.isLive) {
-                Text(
-                    "AO VIVO",
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = Color.White,
-                    modifier = Modifier
-                        .background(Color(0xFFE91916), RoundedCornerShape(4.dp))
-                        .padding(horizontal = 8.dp, vertical = 3.dp),
-                )
-            }
-            if (isFavorite) {
-                Text("★", fontSize = 22.sp, color = Color(0xFFFFC83D))
             }
         }
     }

@@ -4,18 +4,19 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -28,20 +29,18 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.tv.material3.ClickableSurfaceDefaults
-import androidx.tv.material3.MaterialTheme
-import androidx.tv.material3.Surface
-import androidx.tv.material3.Text
 import app.kicktv.data.KickApi
 import app.kicktv.data.VideoSummary
 import coil.compose.AsyncImage
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.Locale
 import java.util.TimeZone
+
+private const val COLUMNS = 3
 
 /** Lista de gravações do canal: a live de agora (do começo) e as que já acabaram. */
 @Composable
@@ -63,7 +62,13 @@ fun VideosScreen(
         videos = list.orEmpty()
     }
     LaunchedEffect(videos) {
-        if (!videos.isNullOrEmpty()) firstItem.requestFocus()
+        if (!videos.isNullOrEmpty()) runCatching { firstItem.requestFocus() }
+    }
+    LaunchedEffect(status) {
+        if (status != null && status != "Abrindo…") {
+            delay(3_500)
+            status = null
+        }
     }
 
     fun open(v: VideoSummary) {
@@ -79,95 +84,94 @@ fun VideosScreen(
         }
     }
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
-            .padding(horizontal = 48.dp, vertical = 32.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        Text("Vídeos de $channelName", fontSize = 28.sp, color = MaterialTheme.colorScheme.primary)
-        val list = videos
-        val title = when {
-            list == null -> "Carregando…"
-            failed -> "Não consegui buscar os vídeos agora. Confira a internet."
-            list.isEmpty() -> "Este canal não tem vídeos salvos."
-            else -> "OK: assistir · Voltar: sair"
-        }
-        Text(title, fontSize = 17.sp, color = Color(0xFFADADB8))
-        status?.let { Text(it, fontSize = 16.sp, color = MaterialTheme.colorScheme.primary) }
-        LazyColumn(
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-            contentPadding = PaddingValues(vertical = 6.dp, horizontal = 6.dp),
+    Box(Modifier.fillMaxSize().background(Kick.Bg)) {
+        Column(
+            modifier = Modifier.fillMaxSize().padding(horizontal = 40.dp).padding(top = 28.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            itemsIndexed(list.orEmpty(), key = { _, v -> v.id }) { i, v ->
-                VideoCard(
-                    video = v,
-                    onClick = { open(v) },
-                    modifier = if (i == 0) Modifier.focusRequester(firstItem) else Modifier,
-                )
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                KIcon(KickIcons.VideoLibrary, size = 30.dp, tint = Kick.Green)
+                Column {
+                    KText("Vídeos", size = 26.sp, weight = FontWeight.Bold)
+                    KText(channelName, size = 15.sp, color = Kick.TextSubtle)
+                }
+                Spacer(Modifier.weight(1f))
+                Hints(listOf("OK" to "assistir", "Voltar" to "sair"))
+            }
+            val list = videos
+            val message = when {
+                list == null -> "Carregando…"
+                failed -> "Não consegui buscar os vídeos agora. Confira a internet."
+                list.isEmpty() -> "Este canal não tem vídeos salvos."
+                else -> null
+            }
+            message?.let { KText(it, size = 17.sp, color = Kick.TextSubtle) }
+            Column(
+                modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 60.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                list.orEmpty().chunked(COLUMNS).forEachIndexed { r, row ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                        row.forEachIndexed { i, v ->
+                            key(v.id) {
+                                val mod = if (r == 0 && i == 0) Modifier.focusRequester(firstItem) else Modifier
+                                VideoCard(v, onClick = { open(v) }, modifier = mod.weight(1f))
+                            }
+                        }
+                        repeat(COLUMNS - row.size) { Spacer(Modifier.weight(1f)) }
+                    }
+                }
             }
         }
+        status?.let { Toast(it, Modifier.align(Alignment.BottomCenter).padding(bottom = 28.dp)) }
     }
 }
 
 @Composable
 private fun VideoCard(video: VideoSummary, onClick: () -> Unit, modifier: Modifier) {
-    Surface(
-        onClick = onClick,
-        modifier = modifier.fillMaxWidth(),
-        shape = ClickableSurfaceDefaults.shape(RoundedCornerShape(10.dp)),
-        colors = ClickableSurfaceDefaults.colors(
-            containerColor = MaterialTheme.colorScheme.surface,
-            contentColor = MaterialTheme.colorScheme.onSurface,
-            focusedContainerColor = Color(0xFF2A3A24),
-            focusedContentColor = Color.White,
-        ),
-        scale = ClickableSurfaceDefaults.scale(focusedScale = 1.02f),
-    ) {
-        Row(
-            modifier = Modifier.padding(10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(16.dp),
-        ) {
+    KickCardSurface(onClick = onClick, modifier = modifier) {
+        Column(Modifier.padding(6.dp)) {
             Box(
-                modifier = Modifier.size(160.dp, 90.dp).clip(RoundedCornerShape(6.dp)).background(Color(0xFF2B2E33)),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .aspectRatio(16f / 9f)
+                    .clip(RoundedCornerShape(8.dp))
+                    .background(Kick.SurfaceHigh),
             ) {
                 video.thumbnailUrl?.let {
-                    AsyncImage(
-                        model = it,
-                        contentDescription = null,
-                        contentScale = ContentScale.Crop,
-                        modifier = Modifier.fillMaxSize(),
+                    AsyncImage(model = it, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+                }
+                if (video.isLive) {
+                    KText(
+                        "AO VIVO",
+                        size = 12.sp,
+                        weight = FontWeight.Bold,
+                        color = Kick.OnGreen,
+                        modifier = Modifier
+                            .align(Alignment.TopStart)
+                            .padding(7.dp)
+                            .background(Kick.Green, RoundedCornerShape(4.dp))
+                            .padding(horizontal = 7.dp, vertical = 2.dp),
                     )
                 }
-                val badge = if (video.isLive) "AO VIVO" else formatDuration(video.durationSec)
-                Text(
-                    badge,
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = Color.White,
+                KText(
+                    if (video.isLive) "desde o começo" else formatDuration(video.durationSec),
+                    size = 12.sp,
+                    weight = FontWeight.SemiBold,
                     modifier = Modifier
                         .align(Alignment.BottomEnd)
-                        .padding(4.dp)
-                        .background(if (video.isLive) Color(0xFFE91916) else Color(0xCC000000), RoundedCornerShape(4.dp))
-                        .padding(horizontal = 6.dp, vertical = 2.dp),
+                        .padding(7.dp)
+                        .background(Color(0xCC090B0F), RoundedCornerShape(4.dp))
+                        .padding(horizontal = 7.dp, vertical = 2.dp),
                 )
             }
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    video.title,
-                    fontSize = 19.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
+            Column(Modifier.padding(horizontal = 2.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                KText(video.title, size = 14.sp, weight = FontWeight.SemiBold, maxLines = 2, lineHeight = 19.sp)
                 val info = buildList {
                     formatDate(video.startTime)?.let { add(it) }
-                    if (video.isLive) add("assistir desde o começo")
-                    video.views?.takeIf { it > 0 && !video.isLive }?.let { add("${formatCount(it)} viram") }
+                    video.views?.takeIf { it > 0 && !video.isLive }?.let { add("${formatCount(it)} visualizações") }
                 }.joinToString(" · ")
-                Text(info, fontSize = 15.sp, color = Color(0xFFADADB8))
+                if (info.isNotEmpty()) KText(info, size = 12.sp, color = Kick.TextSubtle, maxLines = 1)
             }
         }
     }

@@ -11,15 +11,14 @@ import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.graphics.Color
-import androidx.tv.material3.MaterialTheme
-import androidx.tv.material3.darkColorScheme
 import app.kicktv.data.FavoritesStore
 import app.kicktv.data.KickApi
 import app.kicktv.data.PrefsStore
 import app.kicktv.data.SettingsStore
 import app.kicktv.ui.HomeScreen
 import app.kicktv.ui.ImportScreen
+import app.kicktv.ui.KickTheme
+import app.kicktv.ui.PlayerInfo
 import app.kicktv.ui.PlayerScreen
 import app.kicktv.ui.VideosScreen
 
@@ -39,7 +38,7 @@ class MainActivity : ComponentActivity() {
         settings = SettingsStore(store)
 
         setContent {
-            MaterialTheme(colorScheme = KickColors) {
+            KickTheme {
                 var screen by rememberSaveable { mutableStateOf(Screen.HOME) }
                 // Para onde o Voltar do player leva (início ou lista de vídeos).
                 var playerReturn by rememberSaveable { mutableStateOf(Screen.HOME) }
@@ -48,6 +47,12 @@ class MainActivity : ComponentActivity() {
                 var videoUrl by rememberSaveable { mutableStateOf<String?>(null) }
                 var videoTitle by rememberSaveable { mutableStateOf("") }
                 var channelId by rememberSaveable { mutableLongStateOf(NO_ID) }
+                // Dados do canal para a barra do player.
+                var playingAvatar by rememberSaveable { mutableStateOf<String?>(null) }
+                var playingTitle by rememberSaveable { mutableStateOf("") }
+                var playingViewers by rememberSaveable { mutableIntStateOf(-1) }
+                var playingCategory by rememberSaveable { mutableStateOf<String?>(null) }
+                var playingVerified by rememberSaveable { mutableStateOf(false) }
                 var quality by rememberSaveable { mutableStateOf(settings.quality) }
                 var qualityChanges by rememberSaveable { mutableIntStateOf(0) }
 
@@ -58,16 +63,23 @@ class MainActivity : ComponentActivity() {
                             api = api,
                             favorites = favorites,
                             settings = settings,
-                            onPlay = { name, url, id ->
-                                playingName = name
-                                liveUrl = url
+                            onPlay = { live ->
+                                playingName = live.name
+                                liveUrl = live.playbackUrl
                                 videoUrl = null
-                                channelId = id ?: NO_ID
+                                channelId = live.details.channelId ?: NO_ID
+                                playingAvatar = live.details.avatarUrl
+                                playingTitle = live.title
+                                playingViewers = live.viewers ?: -1
+                                playingCategory = live.details.category
+                                playingVerified = live.details.verified
                                 quality = settings.quality
                                 playerReturn = Screen.HOME
                                 screen = Screen.PLAYER
                             },
-                            onVideos = { name, id ->
+                            onVideos = { name, id, avatar ->
+                                playingAvatar = avatar
+                                playingVerified = false
                                 playingName = name
                                 channelId = id
                                 screen = Screen.VIDEOS
@@ -102,6 +114,13 @@ class MainActivity : ComponentActivity() {
                         PlayerScreen(
                             api = api,
                             channelName = playingName,
+                            info = PlayerInfo(
+                                avatarUrl = playingAvatar,
+                                title = playingTitle,
+                                viewers = playingViewers.takeIf { it >= 0 },
+                                category = playingCategory,
+                                verified = playingVerified,
+                            ),
                             liveUrl = liveUrl,
                             videoUrl = videoUrl,
                             videoTitle = videoTitle,
@@ -141,12 +160,3 @@ class MainActivity : ComponentActivity() {
         const val NO_ID = -1L
     }
 }
-
-private val KickColors = darkColorScheme(
-    primary = Color(0xFF53FC18),
-    onPrimary = Color(0xFF0B0E0F),
-    background = Color(0xFF0B0E0F),
-    surface = Color(0xFF191B1F),
-    onSurface = Color(0xFFEFEFF1),
-    onBackground = Color(0xFFEFEFF1),
-)
