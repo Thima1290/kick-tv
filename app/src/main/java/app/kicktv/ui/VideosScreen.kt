@@ -86,7 +86,7 @@ fun VideosScreen(
 
     Box(Modifier.fillMaxSize().background(Kick.Bg)) {
         Column(
-            modifier = Modifier.fillMaxSize().padding(horizontal = 40.dp).padding(top = 28.dp),
+            modifier = Modifier.fillMaxSize().padding(start = SAFE_X - CARD_INSET, end = SAFE_X - CARD_INSET, top = SAFE_Y),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -107,7 +107,8 @@ fun VideosScreen(
             }
             message?.let { KText(it, size = 17.sp, color = Kick.TextSubtle) }
             Column(
-                modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 60.dp),
+                modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())
+                    .padding(start = CARD_INSET, end = CARD_INSET, top = CARD_INSET, bottom = 60.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 list.orEmpty().chunked(COLUMNS).forEachIndexed { r, row ->
@@ -123,7 +124,7 @@ fun VideosScreen(
                 }
             }
         }
-        status?.let { Toast(it, Modifier.align(Alignment.BottomCenter).padding(bottom = 28.dp)) }
+        status?.let { Toast(it, Modifier.align(Alignment.BottomCenter).padding(bottom = SAFE_Y)) }
     }
 }
 

@@ -214,7 +214,7 @@ fun HomeScreen(
         Row(Modifier.fillMaxSize()) {
             // Barra lateral, como nos apps de TV do Kick.
             Column(
-                modifier = Modifier.width(84.dp).fillMaxHeight().background(Kick.Bg).padding(vertical = 22.dp),
+                modifier = Modifier.width(SAFE_X + 68.dp).fillMaxHeight().background(Kick.Bg).padding(start = SAFE_X, top = SAFE_Y, bottom = SAFE_Y),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
@@ -246,7 +246,7 @@ fun HomeScreen(
                     onImport = onImport,
                 )
                 Tab.SEARCH -> Row(
-                    modifier = Modifier.fillMaxSize().padding(start = 24.dp, end = 32.dp, top = 26.dp),
+                    modifier = Modifier.fillMaxSize().padding(start = 20.dp, end = SAFE_X - CARD_INSET, top = SAFE_Y),
                     horizontalArrangement = Arrangement.spacedBy(28.dp),
                 ) {
                     Column(Modifier.width(310.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -283,7 +283,7 @@ fun HomeScreen(
             }
         }
 
-        status?.let { Toast(it, Modifier.align(Alignment.BottomCenter).padding(bottom = 28.dp)) }
+        status?.let { Toast(it, Modifier.align(Alignment.BottomCenter).padding(bottom = SAFE_Y)) }
     }
 }
 
@@ -299,7 +299,7 @@ private fun FollowingPane(
     onImport: () -> Unit,
 ) {
     Column(
-        modifier = Modifier.fillMaxSize().padding(start = 24.dp, end = 32.dp, top = 26.dp),
+        modifier = Modifier.fillMaxSize().padding(start = 20.dp, end = SAFE_X - CARD_INSET, top = SAFE_Y),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -344,7 +344,9 @@ private fun CardGrid(
     onToggle: (ChannelSummary) -> Unit,
 ) {
     Column(
-        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 80.dp),
+        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())
+            // Folga para o cartão focado crescer e mostrar a borda verde sem ser cortado.
+            .padding(start = CARD_INSET, end = CARD_INSET, top = CARD_INSET, bottom = 80.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         channels.chunked(columns).forEachIndexed { rowIndex, row ->

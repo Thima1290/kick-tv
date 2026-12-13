@@ -91,7 +91,7 @@ fun ImportScreen(api: KickApi, favorites: FavoritesStore, onDone: () -> Unit) {
         modifier = Modifier
             .fillMaxSize()
             .background(Kick.Bg)
-            .padding(horizontal = 56.dp, vertical = 40.dp),
+            .padding(horizontal = SAFE_X, vertical = SAFE_Y + 8.dp),
         horizontalArrangement = Arrangement.spacedBy(48.dp),
     ) {
         Column(

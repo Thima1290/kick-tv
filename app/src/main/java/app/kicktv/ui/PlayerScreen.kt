@@ -412,7 +412,7 @@ fun PlayerScreen(
         // Canto de cima: onde você está (ao vivo, gravação ou vídeo).
         if (panelVisible || rewinding) {
             Row(
-                modifier = Modifier.align(Alignment.TopStart).padding(28.dp),
+                modifier = Modifier.align(Alignment.TopStart).padding(horizontal = SAFE_X, vertical = SAFE_Y),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
@@ -438,7 +438,7 @@ fun PlayerScreen(
                 weight = FontWeight.Medium,
                 modifier = Modifier
                     .align(Alignment.TopEnd)
-                    .padding(28.dp)
+                    .padding(horizontal = SAFE_X, vertical = SAFE_Y)
                     .background(Kick.ScrimLight, RoundedCornerShape(6.dp))
                     .padding(horizontal = 12.dp, vertical = 6.dp),
             )
@@ -518,7 +518,7 @@ private fun BottomPanel(
         modifier = modifier
             .fillMaxWidth()
             .background(Kick.Scrim)
-            .padding(horizontal = 32.dp, vertical = 20.dp),
+            .padding(start = SAFE_X, end = SAFE_X, top = 18.dp, bottom = SAFE_Y),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         if ((isVideo || rewinding) && duration > 0) {

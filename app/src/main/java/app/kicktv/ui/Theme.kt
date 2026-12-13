@@ -47,6 +47,13 @@ object Kick {
     val ScrimLight = Color(0xB3090B0F)
 }
 
+/** Margem segura da TV (o Google recomenda ~5%: 48 dp nas laterais, 27 dp em cima e embaixo). */
+val SAFE_X = 48.dp
+val SAFE_Y = 27.dp
+
+/** Folga em volta das grades de cartões para o foco (zoom + borda verde) não ser cortado. */
+val CARD_INSET = 12.dp
+
 val Inter = FontFamily(
     Font(R.font.inter_400, FontWeight.Normal),
     Font(R.font.inter_500, FontWeight.Medium),
