@@ -4,7 +4,8 @@ App para assistir lives do Kick no Fire TV / Android TV, inclusive em aparelhos 
 (Android 5.0+, testado num Fire TV Stick 4K de 1ª geração com Fire OS 6).
 Fala direto com a API pública do Kick: sem login, sem rastreamento, sem servidores de terceiros.
 
-Cliente **não oficial**, sem ligação com o Kick. O logo do Kick no ícone é só para uso pessoal.
+Cliente **não oficial**: não é feito, mantido nem apoiado pelo Kick. "Kick" é marca de seus donos;
+o nome aparece aqui só para dizer com qual serviço o app funciona.
 
 ## O que faz
 - Busca enquanto digita, com teclado próprio na tela e autocompletar.
